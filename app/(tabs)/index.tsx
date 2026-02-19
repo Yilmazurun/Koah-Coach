@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useCallback } from "react";
 import {
   StyleSheet,
   Text,
@@ -7,9 +7,10 @@ import {
   Pressable,
   Platform,
   ActivityIndicator,
+  FlatList,
 } from "react-native";
-import { router } from "expo-router";
-import { Feather } from "@expo/vector-icons";
+import { router, useFocusEffect } from "expo-router";
+import { Feather, Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
@@ -21,15 +22,18 @@ import Animated, {
 
 import Colors from "@/constants/colors";
 import { categories } from "@/constants/exercises";
+import { healthTips, type HealthTip } from "@/constants/health-tips";
 
 export default function ExercisesScreen() {
   const insets = useSafeAreaInsets();
   const [completedCount, setCompletedCount] = useState(0);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    loadCompletedCount();
-  }, []);
+  useFocusEffect(
+    useCallback(() => {
+      loadCompletedCount();
+    }, [])
+  );
 
   const loadCompletedCount = async () => {
     try {
@@ -119,6 +123,22 @@ export default function ExercisesScreen() {
             onPress={() => handleCategoryPress(category.id)}
           />
         ))}
+
+        <View style={styles.tipsHeader}>
+          <Text style={styles.sectionTitle}>Saglik Kosesi</Text>
+          <Text style={styles.tipsSubtitle}>Bilgi ve oneriler</Text>
+        </View>
+
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.tipsScroll}
+          style={styles.tipsContainer}
+        >
+          {healthTips.map((tip, index) => (
+            <HealthTipCard key={tip.id} tip={tip} index={index} />
+          ))}
+        </ScrollView>
       </ScrollView>
     </View>
   );
@@ -161,6 +181,47 @@ function CategoryCard({
         <Feather name="chevron-right" size={20} color={Colors.light.tabIconDefault} />
       </Pressable>
     </Animated.View>
+  );
+}
+
+function HealthTipCard({ tip, index }: { tip: HealthTip; index: number }) {
+  const [expanded, setExpanded] = useState(false);
+
+  return (
+    <Pressable
+      style={({ pressed }) => [
+        styles.tipCard,
+        { transform: [{ scale: pressed ? 0.97 : 1 }] },
+      ]}
+      onPress={() => setExpanded(!expanded)}
+    >
+      <View style={styles.tipCardHeader}>
+        <View style={[styles.tipIconWrap, { backgroundColor: tip.color + "15" }]}>
+          <Ionicons name={tip.icon as any} size={22} color={tip.color} />
+        </View>
+        <View style={[styles.tipCategoryBadge, { backgroundColor: tip.color + "15" }]}>
+          <Text style={[styles.tipCategoryText, { color: tip.color }]}>
+            {tip.category}
+          </Text>
+        </View>
+      </View>
+      <Text style={styles.tipTitle} numberOfLines={expanded ? undefined : 2}>
+        {tip.title}
+      </Text>
+      <Text style={styles.tipContent} numberOfLines={expanded ? undefined : 3}>
+        {tip.content}
+      </Text>
+      <View style={styles.tipFooter}>
+        <Text style={[styles.tipReadMore, { color: tip.color }]}>
+          {expanded ? "Kapat" : "Devamini oku"}
+        </Text>
+        <Feather
+          name={expanded ? "chevron-up" : "chevron-down"}
+          size={14}
+          color={tip.color}
+        />
+      </View>
+    </Pressable>
   );
 }
 
@@ -269,5 +330,80 @@ const styles = StyleSheet.create({
     fontFamily: "Nunito_600SemiBold",
     fontSize: 12,
     marginTop: 4,
+  },
+  tipsHeader: {
+    marginTop: 12,
+    marginBottom: 4,
+  },
+  tipsSubtitle: {
+    fontFamily: "Nunito_400Regular",
+    fontSize: 13,
+    color: Colors.light.textSecondary,
+    marginTop: -10,
+    marginBottom: 12,
+  },
+  tipsContainer: {
+    marginHorizontal: -20,
+  },
+  tipsScroll: {
+    paddingHorizontal: 20,
+    gap: 14,
+    paddingBottom: 4,
+  },
+  tipCard: {
+    backgroundColor: Colors.light.card,
+    borderRadius: 18,
+    padding: 18,
+    width: 240,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+  tipCardHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 12,
+  },
+  tipIconWrap: {
+    width: 42,
+    height: 42,
+    borderRadius: 13,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  tipCategoryBadge: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 8,
+  },
+  tipCategoryText: {
+    fontFamily: "Nunito_700Bold",
+    fontSize: 11,
+  },
+  tipTitle: {
+    fontFamily: "Nunito_700Bold",
+    fontSize: 15,
+    color: Colors.light.text,
+    marginBottom: 6,
+    lineHeight: 21,
+  },
+  tipContent: {
+    fontFamily: "Nunito_400Regular",
+    fontSize: 13,
+    color: Colors.light.textSecondary,
+    lineHeight: 20,
+    marginBottom: 10,
+  },
+  tipFooter: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+  },
+  tipReadMore: {
+    fontFamily: "Nunito_600SemiBold",
+    fontSize: 12,
   },
 });

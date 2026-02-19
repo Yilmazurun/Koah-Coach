@@ -45,7 +45,24 @@ export default function ProfileScreen() {
     }, [])
   );
 
+  const doReset = async () => {
+    if (Platform.OS !== "web") {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+    }
+    await AsyncStorage.removeItem("completedExercises");
+    setCompletedExercises([]);
+  };
+
   const handleReset = () => {
+    if (Platform.OS === "web") {
+      const confirmed = window.confirm(
+        "Tum ilerlemenizi sifirlamak istediginize emin misiniz?"
+      );
+      if (confirmed) {
+        doReset();
+      }
+      return;
+    }
     Alert.alert(
       "Sifirla",
       "Tum ilerlemenizi sifirlamak istediginize emin misiniz?",
@@ -54,13 +71,7 @@ export default function ProfileScreen() {
         {
           text: "Sifirla",
           style: "destructive",
-          onPress: async () => {
-            if (Platform.OS !== "web") {
-              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-            }
-            await AsyncStorage.removeItem("completedExercises");
-            setCompletedExercises([]);
-          },
+          onPress: doReset,
         },
       ]
     );
@@ -131,7 +142,7 @@ export default function ProfileScreen() {
 
         <View style={styles.statsGrid}>
           <StatCard
-            icon="lungs"
+            icon="leaf"
             label="Nefes"
             value={`${breathingCompleted}/4`}
             color="#0D9F61"
